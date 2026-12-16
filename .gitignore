@@ -13,6 +13,10 @@ venv/
 /openclip.npz
 /data.csv
 
+# 学习笔记 / Word 版：只保留本地，不随仓库提交
+/原理解析.md
+/原理解析.docx
+
 # 运行产物
 /results/
 /outputs/

@@ -31,7 +31,6 @@ OpenCLIP ViT-B-32 的图像塔与文本塔前向推理，并计算对称 CLIP �
 | `preprocess_text.py` | 课程提供（未改动） | 原始 BPE merges、caption+headline 清洗、token ID 与 77 位补齐 |
 | `test.py` | 课程提供（未改动） | reference 数值检查、10 个检索案例、命令行/交互入口 |
 | `demo_data/` | 课程提供 | 10 张本地图片、caption/headline、`cases.json` 与独立 FP32 `reference.npz` |
-| `原理解析.md` / `原理解析.docx` | 本项目整理 | 原理、公式、九个 TODO 分步说明与实测数字（学习笔记，**不是**正式实验报告） |
 | `ASSIGNMENT.md` | 课程提供 | 原始课程 README |
 | `requirements.txt` / `.gitignore` | 本项目添加 | 依赖清单与版本控制忽略规则 |
 
@@ -147,8 +146,6 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 5. 文本注意力必须 `causal=True`，图像为 `False`；本 checkpoint 没有额外的 padding-key mask；
 6. 损失必须同时计算 `logits` 与 `logits.T` 两个方向。
 
-更详细的推导、代码片段和踩坑说明见 [`原理解析.md`](原理解析.md)。
-
 ## 6. 验证记录
 
 `python test.py --check` 会：
@@ -180,23 +177,12 @@ Python 3.12.14 + NumPy 2.3.5 + Pillow 12.3.0 环境中均通过。
 
 ## 8. 文档
 
-- [`原理解析.md`](原理解析.md)：术语版/通俗版原理、九个 TODO 的分步说明、公式、实测数字与环境说明；
-- [`原理解析.docx`](原理解析.docx)：同一内容的 Word 排版版（10 页）；
 - [`ASSIGNMENT.md`](ASSIGNMENT.md)：课程原始 README；
-- 正式实验报告 PDF 按课程 LaTeX 模板另行提交，**不是**上述 Word 学习笔记。
+- 正式实验报告 PDF 按课程 LaTeX 模板另行提交，未包含在本仓库中。
 
 ## 9. 提交与版本记录
 
-仓库按模块保留了分步提交记录：
-
-1. `chore: 导入课程起始代码与演示数据`
-2. `feat(image): 完成视觉塔 TODO-01～06`
-3. `feat(text): 完成文本塔 TODO-07`
-4. `feat(clip): 完成相似度与对称对比损失 TODO-08～09`
-5. `docs: 添加项目 README`
-6. `docs: 添加原理解析与 Word 版`
-
-查看完整历史：
+仓库保留了按模块提交的历史记录，可用以下命令查看：
 
 ```bash
 git log --oneline --stat
