@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.mplcache/
+.pytest_cache/
+
+# 课程提供的大文件：体积超过 GitHub 单文件限制或不属于代码，不纳入版本控制
+# 运行前请从课程平台/课程压缩包中获取，放到项目根目录
+/openclip.npz
+/data.csv
+
+# 运行产物
+/results/
+/outputs/
+*.log
+
+# 系统 / Office 临时文件
+.DS_Store
+Thumbs.db
+~$*

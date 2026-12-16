@@ -1,0 +1,6 @@
+# 直接依赖（其余均为 Python 标准库）
+numpy>=1.26,<3
+
+# 参考校验要求 Pillow 使用带 libjpeg-turbo 的构建（pip wheel 通常满足）；
+# 说明见 README 的“环境说明”。实测通过版本：12.2.0、12.3.0。
+Pillow>=12.2,<13
