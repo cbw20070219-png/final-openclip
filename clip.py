@@ -37,18 +37,18 @@ class CLIP:
         transposed = texts.T
 
         # Step 2: Multiply images [N,512] by texts [512,M] to obtain cosine scores. [TODO-08]
-        raise NotImplementedError("TODO-08 Step 2")
+        return images @ transposed
 
     def contrastive_loss(self, images, texts):
         """TODO-09: Average image-to-text/text-to-image cross-entropy for B pairs."""
         # Step 1: Compute paired-batch cosine similarities; [B,B]. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 1")
+        similarities = self.similarity(images, texts)
 
         # Step 2: Exponentiate the learned inverse-temperature parameter. (provided)
         scale = np.exp(self.weights['logit_scale'])
 
         # Step 3: Multiply cosine scores by this scale to obtain logits; [B,B]. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 3")
+        logits = similarities * scale
 
         # Step 4: Process both retrieval directions (loop scaffold provided).
         # For either direction, row i's correct candidate is column i.
@@ -59,17 +59,19 @@ class CLIP:
             shifted = direction - row_max
 
             # Step 6: Exponentiate, then sum over candidates in each row; [B]. [TODO-09]
-            raise NotImplementedError("TODO-09 Step 6")
+            totals = np.exp(shifted).sum(axis=1)
 
             # Step 7: Use standard-library log(sum) minus the correct-pair logit. [TODO-09]
             # -log(p_correct) = log(sum(exp(shifted))) - shifted[i,i].
-            raise NotImplementedError("TODO-09 Step 7")
+            row_losses = []
+            for index in range(shifted.shape[0]):
+                row_losses.append(math.log(float(totals[index])) - float(shifted[index, index]))
 
             # Step 8: Average row losses for this retrieval direction. [TODO-09]
-            raise NotImplementedError("TODO-09 Step 8")
+            losses.append(sum(row_losses) / len(row_losses))
 
         # Step 9: Average the two directions and return a Python scalar. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 9")
+        return float(sum(losses) / len(losses))
 
     def rank(self, scores):
         """Provided: Rank candidates using Python's stable basic list sorting."""
