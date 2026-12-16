@@ -38,19 +38,21 @@ class MultiHeadAttention:
     def split_heads(self, x):
         """TODO-02: Split D features into H heads; D=768,H=12 or D=512,H=8."""
         # Step 1: Separate head and feature axes; [B,L,D] -> [B,L,H,64]. [TODO-02]
-        raise NotImplementedError("TODO-02 Step 1")
+        x = x.reshape(x.shape[0], x.shape[1], self.heads, self.head_dim)
 
         # Step 2: Move the head axis before tokens; [B,L,H,64] -> [B,H,L,64]. [TODO-02]
-        raise NotImplementedError("TODO-02 Step 2")
+        return x.transpose(0, 2, 1, 3)
 
     def __call__(self, x, causal=False):
         """TODO-03: Compute H-head attention; input/output [B,L,D]."""
         # Step 1: Apply the combined linear projection; [B,L,D] -> [B,L,3D]. [TODO-03]
         # Original OpenCLIP linear weights are [out,in], so use weight.T.
-        raise NotImplementedError("TODO-03 Step 1")
+        qkv = x @ self.qkv_weight.T + self.qkv_bias
 
         # Step 2: Slice the last axis into three D-feature arrays Q, K and V. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 2")
+        q = qkv[..., :self.width]
+        k = qkv[..., self.width:2 * self.width]
+        v = qkv[..., 2 * self.width:]
 
         # Step 3: Split each array into H heads; [B,L,D] -> [B,H,L,64]. (provided)
         q = self.split_heads(q)
@@ -58,10 +60,10 @@ class MultiHeadAttention:
         v = self.split_heads(v)
 
         # Step 4: Transpose K's last two axes; [B,H,L,64] -> [B,H,64,L]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 4")
+        k = k.transpose(0, 1, 3, 2)
 
         # Step 5: Multiply Q by K-transposed and divide by sqrt(64); [B,H,L,L]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 5")
+        scores = q @ k / np.sqrt(self.head_dim)
 
         # Step 6: This OpenCLIP checkpoint has no text padding-key mask. (provided)
         # Causal attention prevents future PAD tokens from affecting the EOT token.
@@ -73,25 +75,26 @@ class MultiHeadAttention:
                 scores[:, :, query, query + 1:] = -1e9
 
         # Step 8: Subtract each row's maximum before exponentiating; [B,H,L,1]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 8")
+        row_max = scores.max(axis=-1, keepdims=True)
+        shifted = scores - row_max
 
         # Step 9: Exponentiate the shifted scores; [B,H,L,L]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 9")
+        attention_weights = np.exp(shifted)
 
         # Step 10: Divide by each row's sum to obtain attention probabilities. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 10")
+        attention_weights = attention_weights / attention_weights.sum(axis=-1, keepdims=True)
 
         # Step 11: Weight the values by these probabilities; [B,H,L,64]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 11")
+        attended = attention_weights @ v
 
         # Step 12: Move tokens before heads; [B,H,L,64] -> [B,L,H,64]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 12")
+        attended = attended.transpose(0, 2, 1, 3)
 
         # Step 13: Join H heads back into D features; [B,L,H,64] -> [B,L,D]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 13")
+        attended = attended.reshape(x.shape[0], x.shape[1], self.width)
 
         # Step 14: Apply the output linear projection; [B,L,D]. [TODO-03]
-        raise NotImplementedError("TODO-03 Step 14")
+        return attended @ self.out_weight.T + self.out_bias
 
 class GELU:
     def __call__(self, x):
@@ -126,28 +129,28 @@ class TransformerBlock:
     def __call__(self, x, causal=False):
         """TODO-04: Connect attention, MLP and residual paths; [B,L,D]."""
         # Step 1: Normalize features before attention; [B,L,D]. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 1")
+        normalized = self.norm1(x)
 
         # Step 2: Run attention with the supplied causal settings. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 2")
+        attention_output = self.attention(normalized, causal=causal)
 
         # Step 3: Add the attention output to the original input (first residual). [TODO-04]
-        raise NotImplementedError("TODO-04 Step 3")
+        x = x + attention_output
 
         # Step 4: Normalize again before the MLP; [B,L,D]. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 4")
+        normalized = self.norm2(x)
 
         # Step 5: Apply the first linear layer; [B,L,D] -> [B,L,4D]. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 5")
+        hidden = normalized @ self.fc1_weight.T + self.fc1_bias
 
         # Step 6: Apply GELU to the 4D hidden features. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 6")
+        hidden = self.gelu(hidden)
 
         # Step 7: Apply the second linear layer; [B,L,4D] -> [B,L,D]. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 7")
+        mlp_output = hidden @ self.fc2_weight.T + self.fc2_bias
 
         # Step 8: Add the MLP output to x (second residual); [B,L,D]. [TODO-04]
-        raise NotImplementedError("TODO-04 Step 8")
+        return x + mlp_output
 
 class ImageEncoder:
     def __init__(self, weights):
@@ -165,13 +168,13 @@ class ImageEncoder:
     def patchify(self, images):
         """TODO-01: Split [B,3,224,224] into forty-nine 32x32 patches; [B,49,3072]."""
         # Step 1: Separate patch-grid axes from pixels; [B,3,7,32,7,32]. [TODO-01]
-        raise NotImplementedError("TODO-01 Step 1")
+        patches = images.reshape(images.shape[0], 3, 7, 32, 7, 32)
 
         # Step 2: Put patch rows/columns before patch pixels; [B,7,7,3,32,32]. [TODO-01]
-        raise NotImplementedError("TODO-01 Step 2")
+        patches = patches.transpose(0, 2, 4, 1, 3, 5)
 
         # Step 3: Flatten in row-major patch order; 49 patches, 3*32*32=3072 pixels. [TODO-01]
-        raise NotImplementedError("TODO-01 Step 3")
+        return patches.reshape(images.shape[0], 49, 3072)
 
     def embed(self, images):
         """TODO-05: Build visual tokens and add learned positions; [B,50,768]."""
@@ -180,16 +183,16 @@ class ImageEncoder:
 
         # Step 2: Project each patch to 768 features; [B,49,768]. [TODO-05]
         # The original patch convolution has no bias and uses [out,in] weights.
-        raise NotImplementedError("TODO-05 Step 2")
+        projected = patches @ self.patch_weight.T
 
         # Step 3: Repeat the CLS token for every image; [1,1,768] -> [B,1,768]. (provided)
         cls = np.tile(self.cls, (images.shape[0], 1, 1))
 
         # Step 4: Prepend CLS to the patch sequence; [B,50,768]. [TODO-05]
-        raise NotImplementedError("TODO-05 Step 4")
+        tokens = np.concatenate([cls, projected], axis=1)
 
         # Step 5: Add the learned position vectors by broadcasting; [B,50,768]. [TODO-05]
-        raise NotImplementedError("TODO-05 Step 5")
+        return tokens + self.position
 
     def __call__(self, images):
         """TODO-06: Return unit-length image vectors; [B,512]."""
@@ -197,24 +200,25 @@ class ImageEncoder:
         x = self.embed(images)
 
         # Step 2: Normalize the visual tokens before the Transformer. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 2")
+        x = self.pre_norm(x)
 
         # Step 3: Run all 12 Transformer layers with all image tokens visible. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 3")
+        for block in self.blocks:
+            x = block(x)
 
         # Step 4: Select CLS at token zero; [B,50,768] -> [B,768]. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 4")
+        x = x[:, 0, :]
 
         # Step 5: Normalize CLS, then project into the shared space; [B,512]. [TODO-06]
         # visual.proj is already [in,out], so do NOT transpose it.
-        raise NotImplementedError("TODO-06 Step 5")
+        x = self.post_norm(x) @ self.projection
 
         # Step 6: Sum squared features, then take sqrt for row lengths; [B,1]. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 6")
+        lengths = np.sqrt((x * x).sum(axis=-1, keepdims=True))
 
         # Step 7: Clamp lengths below 1e-12 with boolean indexing. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 7")
+        lengths[lengths < 1e-12] = 1e-12
 
         # Step 8: Divide each vector by its length using broadcasting; [B,512]. [TODO-06]
-        raise NotImplementedError("TODO-06 Step 8")
+        return x / lengths
 
